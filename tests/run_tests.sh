@@ -77,6 +77,8 @@ run announce sh -c "$CC -std=c99 -Wall -Wextra -Werror -Wno-unused-function -o $
 # the half rendered aside (device/audio_commit.c) over a simulated audio DMA: copied only while its half is free
 run audio-commit sh -c "$CC -std=c99 -Wall -Wextra -Werror -O2 -Idevice -o $OUT/audio_commit_test \
     tests/audio_commit_test.c && $OUT/audio_commit_test"
+run audio-lag sh -c "$CC -std=c99 -Wall -Wextra -Werror -O2 -Idevice -o $OUT/audio_lag_test \
+    tests/audio_lag_test.c && $OUT/audio_lag_test"
 run installer "$PY" tests/install_test.py
 # the installer page's script as make_site inlines it (fm1ports.js, fm1pkg.js, fm1ota.js in one module) parses: no name twice
 run site-script "$PY" tests/site_script_test.py

@@ -124,6 +124,9 @@ static void render_block(int32_t *o)                /* ALNK0: one half, measured
 #ifndef FM1B_AUDIO_AHEAD
 #define FM1B_AUDIO_AHEAD 0                          /* fm1.toml audio_ahead = true: 1 (with FM1B_AUDIO_ASIDE) */
 #endif
+#if FM1B_AUDIO_ASIDE && FM1B_AUDIO_AHEAD
+#include "audio_lag.h"                              /* (dougjberman's fork) audio_ahead's drop rule */
+#endif
 #if FM1B_AUDIO_ASIDE
 #include "audio_commit.c"                           /* the half rendered aside, copied in while its half is free;
                                                      * FM1B_AUDIO_ASIDE 0 (the default): straight into the DMA's half */
@@ -136,23 +139,19 @@ void fm1_alnk0_irq(void)                            /* via isr_alnk0 (hal/fm1_is
     if (p & FM1_AUDIO_HALF) {
         uint32_t half = fm1_audio_free_half();
 #if FM1B_AUDIO_ASIDE && FM1B_AUDIO_AHEAD
-        uint32_t ok;
-        static uint8_t behind;                      /* (renders in a row that ran past their half) */
+        uint32_t ok, t_in = fm1_ticks();
+        static AheadLag lag;                        /* (dougjberman's fork: how late, added up; audio_lag.h) */
         fm1_audio_ack_half();
         ok = audio_commit(half);                    /* the block rendered last time */
         render_block(aside);                        /* the next: one running past its half leaves the next half
                                                      * pending, served as soon as this returns (a block's worth of
-                                                     * latency for a render up to two halves long) */
-        if (fm1_audio_pending() & FM1_AUDIO_HALF) {
-            if (++behind >= 2u) {                   /* (two in a row: that half dropped, as without the lookahead,
-                                                     * so the main loop gets its time; without this it starved) */
-                fm1_audio_ack_half();
-                behind = 0;
-                fm1b_dbg.late++;
-                audio_xruns++;
-            }
-        } else
-            behind = 0;
+                                                     * latency for renders running late by up to a half in all) */
+        if (ahead_lag(&lag, fm1_ticks() - t_in, (uint32_t)((uint64_t)HALF_FRAMES * FM1_TICKS_PER_US * 1000000u / FS),
+                      (fm1_audio_pending() & FM1_AUDIO_HALF) != 0)) {
+            fm1_audio_ack_half();                   /* (out of room, or too long without the main loop: dropped) */
+            fm1b_dbg.late++;
+            audio_xruns++;
+        }
         if (!ok) {
 #elif FM1B_AUDIO_ASIDE
         uint32_t ok;

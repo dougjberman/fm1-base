@@ -175,7 +175,8 @@ APP_DIR holds the app (app.h, app.c, its sources) and its fm1.toml:
                              production: try it on several FM-1s before a release. Off by default (360)
   audio_ahead = true         audio_aside a block ahead (FM1B_AUDIO_AHEAD): the block rendered last time copied in first,
                              then the next rendered, so a render may run up to two halves long without a dropout (a
-                             spike at a chord's start); two late in a row drop a half as before. One block (5.8 ms) more
+                             spike at a chord's start); late renders in a row add up, and a half is dropped only when they near a
+                             whole half, or after eight (device/audio_lag.h). One block (5.8 ms) more
                              latency; implies audio_aside. Off by default
   input_hz = 5000            the input scan's rate: keys, buttons, knobs and LEDs, one of the 11 columns a tick
                              (FM1B_INPUT_HZ: device/unity.c, felucca-bsp's boards/fm1/fm1_input.h FM1_INPUT_HZ, which
